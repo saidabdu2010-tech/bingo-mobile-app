@@ -16,8 +16,8 @@ jobs:
           flutter create temp_app --project-name ethio_bingo --platforms=android
           cp -r temp_app/android .
           rm -rf temp_app
-          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); open(p,"w").write(s.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-5390674778400827~8653439965\"/></application>"))'
-          python3 -c 'import glob; [open(f,"w").write(open(f).read().replace("flutter.minSdkVersion", "23").replace("minSdkVersion 21", "minSdkVersion 23")) for f in glob.glob("android/app/build.gradle*")]'
+          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; open(p,"w").write(open(p).read().replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-5390674778400827~8653439965\"/></application>"))'
+          sed -i 's/flutter.minSdkVersion/23/g' android/app/build.gradle*
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
