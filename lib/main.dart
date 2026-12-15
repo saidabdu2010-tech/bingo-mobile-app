@@ -17,7 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void initState() {
-    (super.initState();
+    super.initState();
 socket = IO.io('https://bingo-server-toe2.onrender.com', {'transports': ['websocket'], 'autoConnect': true});
 
     socket.on('auth_success', (data) {
