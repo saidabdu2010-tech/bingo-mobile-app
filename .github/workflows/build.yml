@@ -16,7 +16,7 @@ jobs:
           flutter create temp_app --project-name ethio_bingo --platforms=android
           cp -r temp_app/android .
           rm -rf temp_app
-          sed -i 's/<\/application>/<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-5390674778400827~8653439965"\/><\/application>/' android/app/src/main/AndroidManifest.xml
+          python3 -c 'p="android/app/src/main/AndroidManifest.xml"; s=open(p).read(); open(p,"w").write(s.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-5390674778400827~8653439965\"/></application>"))'
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
