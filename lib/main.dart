@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-void main() => runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: LoginScreen()));
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
+  runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: LoginScreen()));
+}
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,13 +23,12 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-socket = IO.io('https://bingo-server-toe2.onrender.com', {'transports': ['websocket'], 'autoConnect': true});
-
+    socket = IO.io('https://onrender.com', {'transports': ['websocket'], 'autoConnect': true});
     socket.on('auth_success', (data) {
       if (!mounted) return;
       setState(() => loading = false);
       Navigator.pushReplacement(context, MaterialPageRoute(
-        builder: (_) => HomeScreen(socket: socket, phone: data['phone'], initBal: double.parse(data['balance'].toString())),
+        builder: (_) => HomeScreen(socket: socket, phone: data['phone'], initCoins: int.parse(data['coins'].toString())),
       ));
     });
     socket.on('auth_error', (msg) {
@@ -50,7 +54,8 @@ socket = IO.io('https://bingo-server-toe2.onrender.com', {'transports': ['websoc
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.stars_rounded, size: 80, color: Colors.amber),
-            const Text('ኢትዮ ቢንጎ', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
+            const Text('ኢትዮ ቢንጎ (Free Coins)', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
+            const Text('ሲመዘገቡ 100 ነፃ ኮይን ያገኛሉ!', style: TextStyle(color: Colors.amberAccent)),
             const SizedBox(height: 24),
             TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(filled: true, fillColor: Colors.white, hintText: 'ስልክ ቁጥር (09...)')),
             const SizedBox(height: 12),
@@ -75,59 +80,66 @@ socket = IO.io('https://bingo-server-toe2.onrender.com', {'transports': ['websoc
 class HomeScreen extends StatefulWidget {
   final IO.Socket socket;
   final String phone;
-  final double initBal;
-  const HomeScreen({super.key, required this.socket, required this.phone, required this.initBal});
+  final int initCoins;
+  const HomeScreen({super.key, required this.socket, required this.phone, required this.initCoins});
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late double bal;
+  late int coins;
+  RewardedAd? _rewardedAd;
+  bool _adReady = false;
 
   @override
   void initState() {
     super.initState();
-    bal = widget.initBal;
-    widget.socket.on('balance_update', (d) { if (mounted) setState(() => bal = double.parse(d.toString())); });
+    coins = widget.initCoins;
+    _loadRewardedAd();
+
+    widget.socket.on('coins_update', (d) { if (mounted) setState(() => coins = int.parse(d.toString())); });
     widget.socket.on('error_msg', (m) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m.toString()), backgroundColor: Colors.red)); });
     widget.socket.on('info_msg', (m) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m.toString()), backgroundColor: Colors.green)); });
     widget.socket.on('room_joined', (d) {
       if (!mounted) return;
       Navigator.push(context, MaterialPageRoute(
-        builder: (_) => GameScreen(socket: widget.socket, bet: d['bet'], board: List<List<int>>.from(d['board'].map((r) => List<int>.from(r))), initPot: double.parse(d['pot'].toString())),
+        builder: (_) => GameScreen(socket: widget.socket, bet: d['bet'], board: List<List<int>>.from(d['board'].map((r) => List<int>.from(r))), initPot: int.parse(d['pot'].toString())),
       ));
     });
   }
 
-  void walletDialog(String type) {
-    final amt = TextEditingController();
-    final ref = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(type == 'DEPOSIT' ? 'ገቢ (Deposit)' : 'ወጪ (Withdraw)'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (type == 'DEPOSIT') const Text('በቴሌብር (09XXXXXXXX) ልከው Ref ያስገቡ፦', style: TextStyle(fontSize: 12)),
-          TextField(controller: amt, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'የብር መጠን')),
-          TextField(controller: ref, decoration: InputDecoration(labelText: type == 'DEPOSIT' ? 'Transaction ID' : 'ቴሌብር/ባንክ ቁጥር')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('ዝጋ')),
-          ElevatedButton(onPressed: () {
-            if (amt.text.isNotEmpty && ref.text.isNotEmpty) {
-              widget.socket.emit('wallet_request', {'phone': widget.phone, 'type': type, 'amount': amt.text.trim(), 'reference': ref.text.trim()});
-              Navigator.pop(context);
-            }
-          }, child: const Text('ላክ')),
-        ],
+  void _loadRewardedAd() {
+    RewardedAd.load(
+      adUnitId: 'ca-app-pub-5390674778400827/1012954795',
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          if (mounted) setState(() { _rewardedAd = ad; _adReady = true; });
+        },
+        onAdFailedToLoad: (err) {
+          if (mounted) setState(() => _adReady = false);
+        },
       ),
     );
   }
 
+  void _watchAdForCoins() {
+    if (_adReady && _rewardedAd != null) {
+      _rewardedAd!.show(onUserEarnedReward: (_, reward) {
+        widget.socket.emit('ad_reward');
+      });
+      setState(() { _rewardedAd = null; _adReady = false; });
+      _loadRewardedAd();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ማስታወቂያ በመጫን ላይ ነው፤ እባክዎ ትንሽ ጠብቀው ይሞክሩ!')));
+      _loadRewardedAd();
+    }
+  }
+
   Widget roomTile(int bet) => Card(
     child: ListTile(
-      title: Text('የ$bet ብር ቢንጎ ክፍል', style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: const Text('አሸናፊ 80% ያገኛል'),
+      title: Text('የ$bet ኮይን ቢንጎ ክፍል', style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: const Text('አሸናፊ ሙሉውን ኮይን ይወስዳል'),
       trailing: ElevatedButton(
         style: ElevatedButton.styleFrom(backgroundColor: Colors.green[800], foregroundColor: Colors.white),
         onPressed: () => widget.socket.emit('join_room', bet),
@@ -149,13 +161,17 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(color: const Color(0xFF14532D), borderRadius: BorderRadius.circular(14)),
             child: Column(children: [
               Text(widget.phone, style: const TextStyle(color: Colors.white70)),
-              Text('${bal.toStringAsFixed(2)} ETB', style: const TextStyle(color: Colors.amber, fontSize: 30, fontWeight: FontWeight.bold)),
+              Text('$coins Coins', style: const TextStyle(color: Colors.amber, fontSize: 32, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black), onPressed: () => walletDialog('DEPOSIT'), child: const Text('ገቢ (Deposit)'))),
-                const SizedBox(width: 10),
-                Expanded(child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black), onPressed: () => walletDialog('WITHDRAW'), child: const Text('ወጪ (Withdraw)'))),
-              ]),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 12)),
+                  onPressed: _watchAdForCoins,
+                  icon: const Icon(Icons.play_circle_fill),
+                  label: const Text('🎬 ቪዲዮ አይተው +50 ነፃ ኮይን ያግኙ', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
             ]),
           ),
           const SizedBox(height: 20),
@@ -172,7 +188,7 @@ class GameScreen extends StatefulWidget {
   final IO.Socket socket;
   final int bet;
   final List<List<int>> board;
-  final double initPot;
+  final int initPot;
   const GameScreen({super.key, required this.socket, required this.bet, required this.board, required this.initPot});
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -182,20 +198,20 @@ class _GameScreenState extends State<GameScreen> {
   List<List<bool>> marked = List.generate(5, (_) => List.filled(5, false));
   List<int> called = [];
   int? cur;
-  late double pot;
+  late int pot;
 
   @override
   void initState() {
     super.initState();
     marked[2][2] = true;
     pot = widget.initPot;
-    widget.socket.on('pot_update', (d) { if (mounted) setState(() => pot = double.parse(d.toString())); });
+    widget.socket.on('pot_update', (d) { if (mounted) setState(() => pot = int.parse(d.toString())); });
     widget.socket.on('new_number', (d) { if (mounted) setState(() { cur = d['number']; called = List<int>.from(d['calledNumbers']); }); });
     widget.socket.on('winner_announced', (d) {
       if (!mounted) return;
       showDialog(context: context, barrierDismissible: false, builder: (_) => AlertDialog(
         title: const Text('🎉 BINGO አሸናፊ!'),
-        content: Text('አሸናፊ: ${d['winner']}\nሽልማት: ${d['prize']} ብር'),
+        content: Text('አሸናፊ: ${d['winner']}\nሽልማት: ${d['prize']} Coins'),
         actions: [TextButton(onPressed: () { Navigator.pop(context); Navigator.pop(context); }, child: const Text('እሺ'))],
       ));
     });
@@ -204,7 +220,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('የ${widget.bet} ብር ጨዋታ'), backgroundColor: const Color(0xFF14532D), foregroundColor: Colors.white),
+      appBar: AppBar(title: Text('የ${widget.bet} ኮይን ጨዋታ'), backgroundColor: const Color(0xFF14532D), foregroundColor: Colors.white),
       body: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(children: [
@@ -213,7 +229,7 @@ class _GameScreenState extends State<GameScreen> {
             decoration: BoxDecoration(color: Colors.amber[100], borderRadius: BorderRadius.circular(10)),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text(cur == null ? 'በመጠባበቅ ላይ...' : 'ቁጥር: $cur', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              Text('ሽልማት: $pot ብር', style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text('ሽልማት: $pot Coins', style: const TextStyle(fontWeight: FontWeight.bold)),
             ]),
           ),
           const SizedBox(height: 10),
@@ -226,33 +242,3 @@ class _GameScreenState extends State<GameScreen> {
                 bool free = r == 2 && c == 2, m = marked[r][c];
                 return GestureDetector(
                   onTap: () { if (!free && called.contains(num)) setState(() => marked[r][c] = !marked[r][c]); },
-                  child: Container(
-                    margin: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: m ? Colors.green[700] : const Color(0xFFE0E0E0),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      free ? 'FREE' : '$num',
-                      style: TextStyle(fontWeight: FontWeight.bold, color: m ? Colors.white : Colors.black),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
-              onPressed: () => widget.socket.emit('claim_bingo', widget.bet),
-              child: const Text('🎉 BINGO! (አሸንፌያለሁ)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
