@@ -1,13 +1,4 @@
-mport 'package:flutter/material.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
-
-void main() => runApp(const MaterialApp(
-debugShowCheckedModeBanner: false,
-home: LoginScreen(),
-));
-
-class LoginScreen extends StatefulWidget
-      import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 void main() => runApp(const MaterialApp(
@@ -198,6 +189,27 @@ class _HomeLobbyScreenState extends State<HomeLobbyScreen> {
     );
   }
 
+  Widget buildRoomCard(int bet) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        leading: CircleAvatar(
+          backgroundColor: Colors.green[100],
+          child: Text('$bet', style: TextStyle(color: Colors.green[900], fontWeight: FontWeight.bold)),
+        ),
+        title: Text('የ$bet ብር ቢንጎ ክፍል', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+        subtitle: const Text('አሸናፊ 80% ሽልማት ያገኛል'),
+        trailing: ElevatedButton(
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.green[700], foregroundColor: Colors.white),
+          onPressed: () => socket.emit('join_room', bet),
+          child: const Text('ተጫወት'),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,23 +266,3 @@ class _HomeLobbyScreenState extends State<HomeLobbyScreen> {
                           label: const Text('ወጪ (Withdraw)', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ),
-                    ],
-                  )
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text('የጨዋታ ክፍል ይምረጡ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ),
-            const SizedBox(height: 12),
-            for (int bet in)
-              Card(
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.green[100],
-                    child: Text('$bet', style: TextStyle(color: Colors.green[900], fontWeight: FontWeight.bold)),
