@@ -1,4 +1,13 @@
-import 'package:flutter/material.dart';
+mport 'package:flutter/material.dart';
+import 'package:socket_io_client/socket_io_client.dart' as IO;
+
+void main() => runApp(const MaterialApp(
+debugShowCheckedModeBanner: false,
+home: LoginScreen(),
+));
+
+class LoginScreen extends StatefulWidget
+      import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 void main() => runApp(const MaterialApp(
@@ -256,11 +265,12 @@ class _HomeLobbyScreenState extends State<HomeLobbyScreen> {
               child: Text('የጨዋታ ክፍል ይምረጡ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 12),
-            ...[10, 50, 100].map((bet) => Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.green[100],
-                      child: Text('$bet', style: TextStyle(color: Colors.green[900], fontWeight: FontWeight.bold)),
+            for (int bet in)
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.green[100],
+                    child: Text('$bet', style: TextStyle(color: Colors.green[900], fontWeight: FontWeight.bold)),
