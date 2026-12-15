@@ -1,4 +1,3 @@
-
 name: Build APK
 on: [push]
 jobs:
@@ -13,7 +12,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - run: flutter create . --project-name ethio_bingo --platforms=android
+      - run: |
+          flutter create temp_app --platforms=android
+          cp -r temp_app/android .
+          rm -rf temp_app
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
