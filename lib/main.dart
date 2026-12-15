@@ -1,20 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'dart:math';
 
-void main() => runApp(const EthioBingoApp());
-
-class EthioBingoApp extends StatelessWidget {
-  const EthioBingoApp({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(primarySwatch: Colors.green, useMaterial3: true),
-      home: const HomeScreen(),
-    );
-  }
-}
+void main() => runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: HomeScreen()));
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,17 +11,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   double balance = 100.0;
-  void _addBalance(double v) => setState(() => balance += v);
+  void _add(double v) => setState(() => balance += v);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ኢትዮ ቢንጎ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text('ኢትዮ ቢንጎ', style: TextStyle(color: Colors.white)),
         backgroundColor: Colors.green[800],
-        actions: [
-          Center(child: Padding(padding: const EdgeInsets.only(right: 16), child: Text('${balance.toInt()} ብር', style: const TextStyle(color: Colors.amber, fontSize: 18, fontWeight: FontWeight.bold)))),
-        ],
+        actions: [Center(child: Padding(padding: const EdgeInsets.only(right: 16), child: Text('${balance.toInt()} ብር', style: const TextStyle(color: Colors.amber, fontSize: 18, fontWeight: FontWeight.bold))))],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -47,7 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    Text('ቀሪ ሂሳብ: ${balance.toStringAsFixed(0)} ETB', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                    Text('ቀሪ ሂሳብ: ${balance.toInt()} ETB', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -55,8 +40,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(backgroundColor: Colors.green[700]),
                             onPressed: () async {
-                              final res = await Navigator.push<double>(context, MaterialPageRoute(builder: (_) => const DepositPage()));
-                              if (res != null) _addBalance(res);
+                              final r = await Navigator.push<double>(context, MaterialPageRoute(builder: (_) => const DepositPage()));
+                              if (r != null) _add(r);
                             },
                             child: const Text('ገቢ (Deposit)', style: TextStyle(color: Colors.white)),
                           ),
@@ -65,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(backgroundColor: Colors.orange[800]),
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WithdrawPage(balance: balance, onDone: (v) => _addBalance(-v)))),
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WithdrawPage(balance: balance, onDone: (v) => _add(-v)))),
                             child: const Text('ወጪ (Withdraw)', style: TextStyle(color: Colors.white)),
                           ),
                         ),
@@ -75,29 +60,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text('የጨዋታ ክፍሎች', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            _roomTile('መደበኛ ክፍል (10 ብር)', 10),
-            _roomTile('መካከለኛ ክፍል (50 ብር)', 50),
-            _roomTile('VIP ክፍል (100 ብር)', 100),
+            const SizedBox(height: 16),
+            _room('መደበኛ ክፍል (10 ብር)', 10),
+            _room('መካከለኛ ክፍል (50 ብር)', 50),
+            _room('VIP ክፍል (100 ብር)', 100),
           ],
         ),
       ),
     );
   }
 
-  Widget _roomTile(String title, double bet) {
+  Widget _room(String t, double b) {
     return Card(
       child: ListTile(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(t, style: const TextStyle(fontWeight: FontWeight.bold)),
         trailing: ElevatedButton(
           onPressed: () {
-            if (balance >= bet) {
-              _addBalance(-bet);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => GamePage(bet: bet, onWin: (p) => _addBalance(p))));
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('በቂ ሂሳብ የለዎትም! Deposit ያድርጉ።')));
+            if (balance >= b) {
+              _add(-b);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => GamePage(bet: b, onWin: (p) => _add(p))));
             }
           },
           child: const Text('ተጫወት'),
@@ -114,37 +95,25 @@ class DepositPage extends StatefulWidget {
 }
 
 class _DepositPageState extends State<DepositPage> {
-  final amtCtrl = TextEditingController();
-  final txCtrl = TextEditingController();
-  String method = 'Telebirr (0911000000)';
-
+  final amt = TextEditingController();
+  final tx = TextEditingController();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('ገቢ (Deposit)')),
+      appBar: AppBar(title: const Text('ገቢ (Deposit) - Telebirr: 0911000000')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            DropdownButton<String>(
-              value: method,
-              isExpanded: true,
-              items: const [
-                DropdownMenuItem(value: 'Telebirr (0911000000)', child: Text('Telebirr (0911000000)')),
-                DropdownMenuItem(value: 'CBE (1000123456789)', child: Text('CBE (1000123456789)')),
-              ],
-              onChanged: (v) => setState(() => method = v!),
-            ),
+            TextField(controller: amt, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'የብር መጠን', border: OutlineInputBorder())),
             const SizedBox(height: 12),
-            TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'የብር መጠን', border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            TextField(controller: txCtrl, decoration: const InputDecoration(labelText: 'Transaction ID', border: OutlineInputBorder())),
+            TextField(controller: tx, decoration: const InputDecoration(labelText: 'Transaction ID', border: OutlineInputBorder())),
             const SizedBox(height: 20),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.green[700], minimumSize: const Size(double.infinity, 48)),
               onPressed: () {
-                final a = double.tryParse(amtCtrl.text) ?? 0;
-                if (a >= 10 && txCtrl.text.isNotEmpty) Navigator.pop(context, a);
+                final a = double.tryParse(amt.text) ?? 0;
+                if (a >= 10 && tx.text.isNotEmpty) Navigator.pop(context, a);
               },
               child: const Text('ገቢ አረጋግጥ', style: TextStyle(color: Colors.white)),
             ),
@@ -164,9 +133,8 @@ class WithdrawPage extends StatefulWidget {
 }
 
 class _WithdrawPageState extends State<WithdrawPage> {
-  final amtCtrl = TextEditingController();
-  final accCtrl = TextEditingController();
-
+  final amt = TextEditingController();
+  final acc = TextEditingController();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -175,17 +143,15 @@ class _WithdrawPageState extends State<WithdrawPage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text('ያለዎት ሂሳብ: ${widget.balance.toInt()} ብር', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            TextField(controller: acc, decoration: const InputDecoration(labelText: 'የቴሌብር / CBE አካውንት', border: OutlineInputBorder())),
             const SizedBox(height: 12),
-            TextField(controller: accCtrl, decoration: const InputDecoration(labelText: 'የቴሌብር ወይም CBE አካውንት', border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'የሚወጣ ብር', border: OutlineInputBorder())),
+            TextField(controller: amt, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'የሚወጣ ብር', border: OutlineInputBorder())),
             const SizedBox(height: 20),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.orange[800], minimumSize: const Size(double.infinity, 48)),
               onPressed: () {
-                final a = double.tryParse(amtCtrl.text) ?? 0;
-                if (a >= 50 && a <= widget.balance && accCtrl.text.isNotEmpty) {
+                final a = double.tryParse(amt.text) ?? 0;
+                if (a >= 50 && a <= widget.balance && acc.text.isNotEmpty) {
                   widget.onDone(a);
                   Navigator.pop(context);
                 }
@@ -219,7 +185,7 @@ class _GamePageState extends State<GamePage> {
     board = (List<int>.generate(75, (i) => i + 1)..shuffle()).take(25).toList();
   }
 
-  void _callNum() {
+  void _call() {
     if (called.length >= 75) return;
     int n;
     do { n = rnd.nextInt(75) + 1; } while (called.contains(n));
@@ -246,7 +212,7 @@ class _GamePageState extends State<GamePage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(called.isEmpty ? 'ቁጥር ይጥሩ' : 'ቁጥር: ${called.first}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.red)),
-                ElevatedButton(onPressed: _callNum, child: const Text('ቁጥር ጥራ')),
+                ElevatedButton(onPressed: _call, child: const Text('ቁጥር ጥራ')),
               ],
             ),
             const SizedBox(height: 12),
@@ -258,3 +224,30 @@ class _GamePageState extends State<GamePage> {
                   final isM = marked.contains(idx);
                   return GestureDetector(
                     onTap: () {
+                      if (idx != 12 && called.contains(board[idx])) setState(() => marked.add(idx));
+                    },
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: isM ? Colors.green[700] : Colors.grey[200], borderRadius: BorderRadius.circular(8)),
+                      child: Text(idx == 12 ? 'FREE' : '${board[idx]}', style: TextStyle(fontWeight: FontWeight.bold, color: isM ? Colors.white : Colors.black)),
+                    ),
+                  );
+                },
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber[700], minimumSize: const Size(double.infinity, 50)),
+              onPressed: () {
+                if (_won()) {
+                  widget.onWin(widget.bet * 4);
+                  Navigator.pop(context);
+                }
+              },
+              child: const Text('BINGO!', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
