@@ -24,6 +24,9 @@ jobs:
         with:
           channel: 'stable'
 
+      - name: Recreate Android and Web platform files
+        run: flutter create .
+
       - name: Install dependencies
         run: flutter pub get
 
