@@ -1,15 +1,13 @@
 name: ethio_bingo
-description: Live Multiplayer Bingo App
+description: Ethio Bingo Free Coins App
 publish_to: 'none'
 version: 1.0.0+1
-
 environment:
   sdk: '>=3.0.0 <4.0.0'
-
 dependencies:
   flutter:
     sdk: flutter
   socket_io_client: ^2.0.3+1
-
+  google_mobile_ads: ^5.1.0
 flutter:
   uses-material-design: true
