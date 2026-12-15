@@ -13,12 +13,12 @@ jobs:
         with:
           channel: 'stable'
       - run: |
-          flutter create temp_app --platforms=android
+          flutter create temp_app --project-name ethio_bingo --platforms=android
           cp -r temp_app/android .
           rm -rf temp_app
       - run: flutter pub get
-      - run: flutter build apk --release
+      - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: ethio-bingo-app
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
