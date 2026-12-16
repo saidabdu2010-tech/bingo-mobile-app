@@ -27,7 +27,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-      socket = IO.io('https://onrender.com', {'transports': ['websocket'], 'autoConnect': true});)።
+          
+    socket = IO.io('https://bingo-server-toe2.onrender.com', {'transports': ['websocket'], 'autoConnect': true});
+
     socket.on('auth_success', (data) {
 
   
@@ -247,7 +249,7 @@ class _GameScreenState extends State<GameScreen> {
                 int r = i ~/ 5, c = i % 5, num = widget.board[r][c];
                 bool free = r == 2 && c == 2, m = marked[r][c];
                 return GestureDetector(
-                  onTap: () { if (!free && called.contains(num)) setState(() => marked[r][ !marked[r][c]); },
+                  onTap: () { if (!free && called.contains(num)) setState(() => marked[r][c]=!marked[r][c]); },
                   child: Container(
                     margin: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
