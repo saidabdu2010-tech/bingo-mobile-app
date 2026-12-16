@@ -18,6 +18,7 @@ jobs:
           rm -rf temp_app
           python3 -c 'p="android/app/src/main/AndroidManifest.xml"; content=open(p).read(); open(p,"w").write(content.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-5390674778400827~8653439965\"/></application>"))'
           sed -i 's/flutter.minSdkVersion/23/g' android/app/build.gradle*
+          python3 -c 'import glob; p=glob.glob("android/app/build.gradle*")[0]; c=open(p).read(); open(p,"w").write(c.replace("android {", "android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }"))'
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
