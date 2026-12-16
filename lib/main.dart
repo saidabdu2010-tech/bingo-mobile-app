@@ -4,9 +4,14 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await MobileAds.instance.initialize();
+  try {
+    await MobileAds.instance.initialize();
+  } catch (e) {
+    debugPrint('AdMob init error: $e');
+  }
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: LoginScreen()));
 }
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,6 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     socket = IO.io('https://onrender.com', {'transports': ['websocket'], 'autoConnect': true});
+
     socket.on('auth_success', (data) {
       if (!mounted) return;
       setState(() => loading = false);
